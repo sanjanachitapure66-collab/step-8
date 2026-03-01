@@ -9,7 +9,8 @@ export interface FilterState {
   mode: string;
   experience: string;
   source: string;
-  sort: "latest" | "oldest" | "salary-high" | "salary-low";
+  sort: "latest" | "oldest" | "salary-high" | "salary-low" | "match-score";
+  showOnlyMatches?: boolean;
 }
 
 interface FilterBarProps {
@@ -74,6 +75,7 @@ export function FilterBar({ filters, onFilterChange }: FilterBarProps) {
         >
           <option value="latest">Latest First</option>
           <option value="oldest">Oldest First</option>
+          <option value="match-score">Match Score</option>
           <option value="salary-high">Salary: High to Low</option>
           <option value="salary-low">Salary: Low to High</option>
         </select>

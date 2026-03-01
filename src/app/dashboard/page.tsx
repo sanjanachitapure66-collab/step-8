@@ -4,11 +4,15 @@ import React, { useState, useMemo } from "react";
 import { jobs, Job } from "@/data/jobs";
 import { JobCard, JobModal, FilterBar, FilterState, EmptyState } from "@/components/ui";
 import { useSavedJobs } from "@/hooks/useSavedJobs";
+import { usePreferences } from "@/hooks/usePreferences";
+import { calculateMatchScore } from "@/lib/matchScore";
+import Link from "next/link";
 
 export default function DashboardPage() {
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const { savedJobIds, toggleSaveJob, isJobSaved } = useSavedJobs();
+  const { preferences, hasPreferences, isLoaded: prefsLoaded } = usePreferences();
 
   const [filters, setFilters] = useState<FilterState>({
     keyword: "",
@@ -17,10 +21,19 @@ export default function DashboardPage() {
     experience: "",
     source: "",
     sort: "latest",
+    showOnlyMatches: false,
   });
 
+  // Calculate match scores for all jobs
+  const jobsWithScores = useMemo(() => {
+    return jobs.map((job) => {
+      const matchResult = calculateMatchScore(job, preferences);
+      return { ...job, matchScore: matchResult.score };
+    });
+  }, [preferences]);
+
   const filteredJobs = useMemo(() => {
-    let result = [...jobs];
+    let result = [...jobsWithScores];
 
     // Keyword filter
     if (filters.keyword) {
@@ -52,6 +65,11 @@ export default function DashboardPage() {
       result = result.filter((job) => job.source === filters.source);
     }
 
+    // Show only matches above threshold
+    if (filters.showOnlyMatches && hasPreferences()) {
+      result = result.filter((job) => (job.matchScore || 0) >= preferences.minMatchScore);
+    }
+
     // Sorting
     result.sort((a, b) => {
       switch (filters.sort) {
@@ -59,8 +77,9 @@ export default function DashboardPage() {
           return a.postedDaysAgo - b.postedDaysAgo;
         case "oldest":
           return b.postedDaysAgo - a.postedDaysAgo;
+        case "match-score":
+          return (b.matchScore || 0) - (a.matchScore || 0);
         case "salary-high":
-          // Simple heuristic: extract first number from salary range
           const getSalaryValue = (salary: string) => {
             const match = salary.match(/(\d+)/);
             return match ? parseInt(match[1]) : 0;
@@ -78,7 +97,7 @@ export default function DashboardPage() {
     });
 
     return result;
-  }, [filters]);
+  }, [filters, jobsWithScores, preferences, hasPreferences]);
 
   const handleView = (job: Job) => {
     setSelectedJob(job);
@@ -132,8 +151,85 @@ export default function DashboardPage() {
           </p>
         </div>
 
+        {/* Preferences Banner */}
+        {prefsLoaded && !hasPreferences() && (
+          <div
+            style={{
+              backgroundColor: "var(--accent-light)",
+              border: "1px solid var(--accent)",
+              borderRadius: "var(--radius)",
+              padding: "16px 20px",
+              marginBottom: "24px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              flexWrap: "wrap",
+              gap: "12px",
+            }}
+          >
+            <p
+              style={{
+                fontSize: "0.9375rem",
+                color: "var(--accent)",
+                margin: 0,
+                fontWeight: 500,
+              }}
+            >
+              Set your preferences to activate intelligent matching.
+            </p>
+            <Link
+              href="/settings"
+              style={{
+                fontSize: "0.875rem",
+                color: "var(--accent)",
+                fontWeight: 600,
+                textDecoration: "underline",
+              }}
+            >
+              Go to Settings →
+            </Link>
+          </div>
+        )}
+
         {/* Filter Bar */}
         <FilterBar filters={filters} onFilterChange={setFilters} />
+
+        {/* Show Only Matches Toggle */}
+        {hasPreferences() && (
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "12px",
+              marginBottom: "24px",
+              padding: "12px 16px",
+              backgroundColor: "var(--neutral-100)",
+              border: "1px solid var(--border)",
+              borderRadius: "var(--radius)",
+            }}
+          >
+            <label
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "12px",
+                cursor: "pointer",
+                fontSize: "0.9375rem",
+                color: "var(--foreground)",
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={filters.showOnlyMatches}
+                onChange={(e) =>
+                  setFilters({ ...filters, showOnlyMatches: e.target.checked })
+                }
+                style={{ cursor: "pointer" }}
+              />
+              Show only jobs above my threshold ({preferences.minMatchScore}%)
+            </label>
+          </div>
+        )}
 
         {/* Job Grid */}
         {filteredJobs.length > 0 ? (
@@ -149,6 +245,7 @@ export default function DashboardPage() {
                 key={job.id}
                 job={job}
                 isSaved={isJobSaved(job.id)}
+                matchScore={job.matchScore}
                 onView={handleView}
                 onSave={handleSave}
                 onApply={handleApply}
@@ -165,15 +262,39 @@ export default function DashboardPage() {
               textAlign: "center",
             }}
           >
-            <p
-              style={{
-                fontSize: "1.125rem",
-                color: "var(--neutral-500)",
-                margin: 0,
-              }}
-            >
-              No jobs match your search.
-            </p>
+            {filters.showOnlyMatches ? (
+              <>
+                <p
+                  style={{
+                    fontSize: "1.125rem",
+                    color: "var(--foreground)",
+                    margin: "0 0 8px",
+                    fontWeight: 500,
+                  }}
+                >
+                  No roles match your criteria.
+                </p>
+                <p
+                  style={{
+                    fontSize: "1rem",
+                    color: "var(--neutral-500)",
+                    margin: 0,
+                  }}
+                >
+                  Adjust filters or lower threshold.
+                </p>
+              </>
+            ) : (
+              <p
+                style={{
+                  fontSize: "1.125rem",
+                  color: "var(--neutral-500)",
+                  margin: 0,
+                }}
+              >
+                No jobs match your search.
+              </p>
+            )}
           </div>
         )}
       </div>

@@ -4,16 +4,18 @@ import React from "react";
 import { Job } from "@/data/jobs";
 import { StatusBadge } from "./StatusBadge";
 import { Button } from "./Button";
+import { getMatchScoreColor, getMatchScoreBgColor } from "@/lib/matchScore";
 
 interface JobCardProps {
   job: Job;
   isSaved: boolean;
+  matchScore?: number;
   onView: (job: Job) => void;
   onSave: (jobId: string) => void;
   onApply: (url: string) => void;
 }
 
-export function JobCard({ job, isSaved, onView, onSave, onApply }: JobCardProps) {
+export function JobCard({ job, isSaved, matchScore, onView, onSave, onApply }: JobCardProps) {
   const formatPostedTime = (days: number) => {
     if (days === 0) return "Today";
     if (days === 1) return "1 day ago";
@@ -59,7 +61,23 @@ export function JobCard({ job, isSaved, onView, onSave, onApply }: JobCardProps)
             {job.company}
           </p>
         </div>
-        <StatusBadge label={job.source} status="info" dot={false} />
+        <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+          {matchScore !== undefined && (
+            <span
+              style={{
+                fontSize: "0.8125rem",
+                fontWeight: 600,
+                padding: "4px 10px",
+                borderRadius: "var(--radius)",
+                backgroundColor: getMatchScoreBgColor(matchScore),
+                color: getMatchScoreColor(matchScore),
+              }}
+            >
+              {matchScore}% Match
+            </span>
+          )}
+          <StatusBadge label={job.source} status="info" dot={false} />
+        </div>
       </div>
 
       {/* Details */}

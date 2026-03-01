@@ -3,8 +3,10 @@
 import React from "react";
 import { usePreferences } from "@/hooks/usePreferences";
 import { useDigest } from "@/hooks/useDigest";
+import { useJobStatus } from "@/hooks/useJobStatus";
 import { Button } from "@/components/ui/Button";
 import { getMatchScoreColor, getMatchScoreBgColor } from "@/lib/matchScore";
+import { statusColors } from "@/types/jobStatus";
 import Link from "next/link";
 
 export default function DigestPage() {
@@ -13,6 +15,7 @@ export default function DigestPage() {
     preferences,
     hasPreferences()
   );
+  const { getRecentUpdates, isLoaded: statusLoaded } = useJobStatus();
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
@@ -423,6 +426,121 @@ Apply: ${job.applyUrl}`;
             <Button variant="secondary" onClick={createEmailDraft}>
               Create Email Draft
             </Button>
+          </div>
+        )}
+
+        {/* Recent Status Updates */}
+        {statusLoaded && (
+          <div style={{ marginTop: "48px" }}>
+            <h2
+              style={{
+                fontFamily: "var(--font-serif)",
+                fontSize: "1.25rem",
+                fontWeight: 600,
+                margin: "0 0 20px",
+                color: "var(--foreground)",
+                textAlign: "center",
+              }}
+            >
+              Recent Status Updates
+            </h2>
+            {(() => {
+              const recentUpdates = getRecentUpdates(5);
+              if (recentUpdates.length === 0) {
+                return (
+                  <div
+                    style={{
+                      backgroundColor: "var(--neutral-100)",
+                      border: "1px solid var(--border)",
+                      borderRadius: "var(--radius)",
+                      padding: "24px",
+                      textAlign: "center",
+                    }}
+                  >
+                    <p
+                      style={{
+                        fontSize: "0.9375rem",
+                        color: "var(--neutral-500)",
+                        margin: 0,
+                      }}
+                    >
+                      No status updates yet. Update job statuses from the dashboard.
+                    </p>
+                  </div>
+                );
+              }
+              return (
+                <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                  {recentUpdates.map((update) => {
+                    const colors = statusColors[update.status];
+                    const updateDate = new Date(update.updatedAt);
+                    return (
+                      <div
+                        key={`${update.jobId}-${update.updatedAt}`}
+                        style={{
+                          backgroundColor: "var(--neutral-100)",
+                          border: "1px solid var(--border)",
+                          borderRadius: "var(--radius)",
+                          padding: "16px 20px",
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          flexWrap: "wrap",
+                          gap: "12px",
+                        }}
+                      >
+                        <div>
+                          <p
+                            style={{
+                              fontSize: "0.9375rem",
+                              fontWeight: 500,
+                              color: "var(--foreground)",
+                              margin: "0 0 2px",
+                            }}
+                          >
+                            {update.jobTitle}
+                          </p>
+                          <p
+                            style={{
+                              fontSize: "0.8125rem",
+                              color: "var(--neutral-500)",
+                              margin: 0,
+                            }}
+                          >
+                            {update.company}
+                          </p>
+                        </div>
+                        <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                          <span
+                            style={{
+                              fontSize: "0.75rem",
+                              fontWeight: 600,
+                              padding: "4px 10px",
+                              borderRadius: "var(--radius)",
+                              backgroundColor: colors.bg,
+                              color: colors.color,
+                            }}
+                          >
+                            {update.status}
+                          </span>
+                          <span
+                            style={{
+                              fontSize: "0.75rem",
+                              color: "var(--neutral-400)",
+                            }}
+                          >
+                            {updateDate.toLocaleDateString("en-US", {
+                              month: "short",
+                              day: "numeric",
+                            })}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              );
+            })()}
           </div>
         )}
       </div>

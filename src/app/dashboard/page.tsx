@@ -5,7 +5,10 @@ import { jobs, Job } from "@/data/jobs";
 import { JobCard, JobModal, FilterBar, FilterState, EmptyState } from "@/components/ui";
 import { useSavedJobs } from "@/hooks/useSavedJobs";
 import { usePreferences } from "@/hooks/usePreferences";
+import { useJobStatus } from "@/hooks/useJobStatus";
 import { calculateMatchScore } from "@/lib/matchScore";
+import { JobStatus } from "@/types/jobStatus";
+import { Toast } from "@/components/ui/Toast";
 import Link from "next/link";
 
 export default function DashboardPage() {
@@ -13,6 +16,11 @@ export default function DashboardPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const { savedJobIds, toggleSaveJob, isJobSaved } = useSavedJobs();
   const { preferences, hasPreferences, isLoaded: prefsLoaded } = usePreferences();
+  const { getStatus, updateStatus, isLoaded: statusLoaded } = useJobStatus();
+  const [toast, setToast] = useState<{ message: string; isVisible: boolean }>({
+    message: "",
+    isVisible: false,
+  });
 
   const [filters, setFilters] = useState<FilterState>({
     keyword: "",
@@ -20,6 +28,7 @@ export default function DashboardPage() {
     mode: "",
     experience: "",
     source: "",
+    status: "",
     sort: "latest",
     showOnlyMatches: false,
   });
@@ -65,6 +74,11 @@ export default function DashboardPage() {
       result = result.filter((job) => job.source === filters.source);
     }
 
+    // Status filter
+    if (filters.status) {
+      result = result.filter((job) => getStatus(job.id) === filters.status);
+    }
+
     // Show only matches above threshold
     if (filters.showOnlyMatches && hasPreferences()) {
       result = result.filter((job) => (job.matchScore || 0) >= preferences.minMatchScore);
@@ -97,7 +111,7 @@ export default function DashboardPage() {
     });
 
     return result;
-  }, [filters, jobsWithScores, preferences, hasPreferences]);
+  }, [filters, jobsWithScores, preferences, hasPreferences, getStatus]);
 
   const handleView = (job: Job) => {
     setSelectedJob(job);
@@ -115,6 +129,18 @@ export default function DashboardPage() {
   const handleCloseModal = () => {
     setIsModalOpen(false);
     setSelectedJob(null);
+  };
+
+  const handleStatusChange = (jobId: string, jobTitle: string, company: string, newStatus: JobStatus) => {
+    updateStatus(jobId, jobTitle, company, newStatus);
+    setToast({
+      message: `Status updated: ${newStatus}`,
+      isVisible: true,
+    });
+  };
+
+  const handleCloseToast = () => {
+    setToast({ message: "", isVisible: false });
   };
 
   return (
@@ -246,9 +272,11 @@ export default function DashboardPage() {
                 job={job}
                 isSaved={isJobSaved(job.id)}
                 matchScore={job.matchScore}
+                currentStatus={getStatus(job.id)}
                 onView={handleView}
                 onSave={handleSave}
                 onApply={handleApply}
+                onStatusChange={handleStatusChange}
               />
             ))}
           </div>
@@ -305,6 +333,14 @@ export default function DashboardPage() {
         isOpen={isModalOpen}
         onClose={handleCloseModal}
         onApply={handleApply}
+      />
+
+      {/* Toast Notification */}
+      <Toast
+        message={toast.message}
+        isVisible={toast.isVisible}
+        onClose={handleCloseToast}
+        duration={3000}
       />
     </div>
   );

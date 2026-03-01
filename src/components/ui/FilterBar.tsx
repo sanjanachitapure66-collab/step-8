@@ -2,6 +2,7 @@
 
 import React from "react";
 import { locations, modes, experiences, sources } from "@/data/jobs";
+import { JobStatus, statusOptions } from "@/types/jobStatus";
 
 export interface FilterState {
   keyword: string;
@@ -9,6 +10,7 @@ export interface FilterState {
   mode: string;
   experience: string;
   source: string;
+  status: JobStatus | "";
   sort: "latest" | "oldest" | "salary-high" | "salary-low" | "match-score";
   showOnlyMatches?: boolean;
 }
@@ -135,6 +137,19 @@ export function FilterBar({ filters, onFilterChange }: FilterBarProps) {
           ))}
         </select>
 
+        <select
+          value={filters.status}
+          onChange={(e) => handleChange("status", e.target.value as JobStatus | "")}
+          style={selectStyle}
+        >
+          <option value="">All Statuses</option>
+          {statusOptions.map((status) => (
+            <option key={status} value={status}>
+              {status}
+            </option>
+          ))}
+        </select>
+
         <button
           onClick={() =>
             onFilterChange({
@@ -143,6 +158,7 @@ export function FilterBar({ filters, onFilterChange }: FilterBarProps) {
               mode: "",
               experience: "",
               source: "",
+              status: "",
               sort: "latest",
             })
           }

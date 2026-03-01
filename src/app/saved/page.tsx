@@ -4,6 +4,9 @@ import React, { useState, useMemo } from "react";
 import { jobs, Job } from "@/data/jobs";
 import { JobCard, JobModal, EmptyState } from "@/components/ui";
 import { useSavedJobs } from "@/hooks/useSavedJobs";
+import { useJobStatus } from "@/hooks/useJobStatus";
+import { JobStatus } from "@/types/jobStatus";
+import { Toast } from "@/components/ui/Toast";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 
@@ -11,6 +14,11 @@ export default function SavedPage() {
   const [selectedJob, setSelectedJob] = useState<Job | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const { savedJobIds, toggleSaveJob, isJobSaved, isLoaded } = useSavedJobs();
+  const { getStatus, updateStatus, isLoaded: statusLoaded } = useJobStatus();
+  const [toast, setToast] = useState<{ message: string; isVisible: boolean }>({
+    message: "",
+    isVisible: false,
+  });
 
   const savedJobs = useMemo(() => {
     return jobs.filter((job) => savedJobIds.includes(job.id));
@@ -32,6 +40,18 @@ export default function SavedPage() {
   const handleCloseModal = () => {
     setIsModalOpen(false);
     setSelectedJob(null);
+  };
+
+  const handleStatusChange = (jobId: string, jobTitle: string, company: string, newStatus: JobStatus) => {
+    updateStatus(jobId, jobTitle, company, newStatus);
+    setToast({
+      message: `Status updated: ${newStatus}`,
+      isVisible: true,
+    });
+  };
+
+  const handleCloseToast = () => {
+    setToast({ message: "", isVisible: false });
   };
 
   // Show loading state while checking localStorage
@@ -100,9 +120,11 @@ export default function SavedPage() {
                 key={job.id}
                 job={job}
                 isSaved={isJobSaved(job.id)}
+                currentStatus={getStatus(job.id)}
                 onView={handleView}
                 onSave={handleSave}
                 onApply={handleApply}
+                onStatusChange={handleStatusChange}
               />
             ))}
           </div>
@@ -141,6 +163,14 @@ export default function SavedPage() {
         isOpen={isModalOpen}
         onClose={handleCloseModal}
         onApply={handleApply}
+      />
+
+      {/* Toast Notification */}
+      <Toast
+        message={toast.message}
+        isVisible={toast.isVisible}
+        onClose={handleCloseToast}
+        duration={3000}
       />
     </div>
   );

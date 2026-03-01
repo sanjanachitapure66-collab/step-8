@@ -5,17 +5,20 @@ import { Job } from "@/data/jobs";
 import { StatusBadge } from "./StatusBadge";
 import { Button } from "./Button";
 import { getMatchScoreColor, getMatchScoreBgColor } from "@/lib/matchScore";
+import { JobStatus, statusColors, statusOptions } from "@/types/jobStatus";
 
 interface JobCardProps {
   job: Job;
   isSaved: boolean;
   matchScore?: number;
+  currentStatus: JobStatus;
   onView: (job: Job) => void;
   onSave: (jobId: string) => void;
   onApply: (url: string) => void;
+  onStatusChange: (jobId: string, jobTitle: string, company: string, status: JobStatus) => void;
 }
 
-export function JobCard({ job, isSaved, matchScore, onView, onSave, onApply }: JobCardProps) {
+export function JobCard({ job, isSaved, matchScore, currentStatus, onView, onSave, onApply, onStatusChange }: JobCardProps) {
   const formatPostedTime = (days: number) => {
     if (days === 0) return "Today";
     if (days === 1) return "1 day ago";
@@ -145,6 +148,37 @@ export function JobCard({ job, isSaved, matchScore, onView, onSave, onApply }: J
       >
         Posted {formatPostedTime(job.postedDaysAgo)}
       </p>
+
+      {/* Status Button Group */}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", alignItems: "center" }}>
+        <span style={{ fontSize: "0.8125rem", color: "var(--neutral-500)", marginRight: "4px" }}>
+          Status:
+        </span>
+        {statusOptions.map((status) => {
+          const isActive = currentStatus === status;
+          const colors = statusColors[status];
+          return (
+            <button
+              key={status}
+              onClick={() => onStatusChange(job.id, job.title, job.company, status)}
+              style={{
+                fontSize: "0.75rem",
+                fontWeight: 500,
+                padding: "4px 10px",
+                borderRadius: "var(--radius)",
+                border: "1px solid",
+                borderColor: isActive ? colors.color : "var(--border)",
+                backgroundColor: isActive ? colors.bg : "transparent",
+                color: isActive ? colors.color : "var(--neutral-500)",
+                cursor: "pointer",
+                transition: "all var(--transition-fast)",
+              }}
+            >
+              {status}
+            </button>
+          );
+        })}
+      </div>
 
       {/* Actions */}
       <div style={{ display: "flex", gap: "12px", marginTop: "8px" }}>
